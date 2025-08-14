@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perfil</title>
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: black;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+.phone-frame {
+    width: 100%;
+    max-width: 430px;
+    height: 100vh;
+    background: rgb(37, 37, 37);
+    border-radius: 25px;
+    overflow: hidden;
+    box-shadow: 0 0 30px rgba(0,0,0,0.8);
+    display: flex;
+    flex-direction: column;
+    color: white;
+}
+.scroll-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px;
+}
+.scroll-content::-webkit-scrollbar { display: none; }
+.scroll-content { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Editor de imagen */
+.profile-editor {
+    position: relative;
+    width: 100%;
+    height: 300px;
+    background: #111;
+    overflow: hidden;
+    border-radius: 14px;
+}
+#profileImage {
+    position: absolute;
+    top: 0; left: 0;
+    cursor: move;
+    user-select: none;
+}
+.crop-overlay {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.35);
+    pointer-events: none;
+}
+.crop-overlay::before {
+    content: '';
+    position: absolute;
+    width: 200px;
+    height: 200px;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,0.45);
+}
+
+/* Manijas */
+.resize-handle {
+    position: absolute;
+    background: white;
+    border: 2px solid black;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    cursor: pointer;
+}
+.handle-nw { top: 0; left: 0; cursor: nwse-resize; }
+.handle-ne { top: 0; right: 0; cursor: nesw-resize; }
+.handle-sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.handle-se { bottom: 0; right: 0; cursor: nwse-resize; }
+.handle-n { top: 0; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+.handle-s { bottom: 0; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+.handle-w { left: 0; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+.handle-e { right: 0; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+
+/* Info */
+.info-row {
+    margin: 15px 0;
+    display: flex;
+    align-items: center;
+    background: #1c1c1c;
+    padding: 10px;
+    border-radius: 10px;
+}
+.info-row span { flex: 1; }
+.edit-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    color: white;
+}
+input[type="text"], input[type="password"] {
+    flex: 1;
+    padding: 5px;
+    margin-right: 5px;
+    background: #222;
+    color: white;
+    border: none;
+    border-radius: 5px;
+}
+button {
+    padding: 10px;
+    margin: 5px;
+    cursor: pointer;
+    background: #333;
+    color: white;
+    border: none;
+    border-radius: 10px;
+}
+</style>
+</head>
+<body>
+<div class="phone-frame">
+    <div class="scroll-content">
+        <h2>Perfil</h2>
+        <div class="profile-editor" id="editor">
+            <img id="profileImage" src="" alt="Perfil">
+            <div class="crop-overlay"></div>
+            <div class="resize-handle handle-nw"></div>
+            <div class="resize-handle handle-ne"></div>
+            <div class="resize-handle handle-sw"></div>
+            <div class="resize-handle handle-se"></div>
+            <div class="resize-handle handle-n"></div>
+            <div class="resize-handle handle-s"></div>
+            <div class="resize-handle handle-w"></div>
+            <div class="resize-handle handle-e"></div>
+        </div>
+        <input type="file" id="fileInput" accept="image/*" style="display:none;">
+        <button id="changePhotoBtn">Cambiar foto de perfil</button>
+        <button id="savePhotoBtn">Guardar foto de perfil</button>
+
+        <div class="info-row">
+            <span>Nombre:</span>
+            <span id="nameDisplay">Sin nombre</span>
+            <button class="edit-btn" onclick="editField('name')">✏️</button>
+        </div>
+        <div class="info-row">
+            <span>Usuario:</span>
+            <span id="userDisplay">usuario1</span>
+            <button class="edit-btn" onclick="editField('user')">✏️</button>
+        </div>
+        <div class="info-row">
+            <span>Contraseña:</span>
+            <span id="passDisplay">******</span>
+            <button class="edit-btn" onclick="editField('pass')">✏️</button>
+            <button class="edit-btn" id="togglePassBtn" style="display:none;">👁️‍🗨️</button>
+        </div>
+        <a href="index.html" style="text-decoration:none;">
+        <button>Volver</button>
+        </a>
+    </div>
+</div>
+
+<script>
+let img = document.getElementById("profileImage");
+let fileInput = document.getElementById("fileInput");
+let changePhotoBtn = document.getElementById("changePhotoBtn");
+let savePhotoBtn = document.getElementById("savePhotoBtn");
+let dragging = false, resizing = false, resizeDir = "";
+let startX, startY, startWidth, startHeight, startLeft, startTop;
+
+// Cargar datos
+window.onload = () => {
+    let savedUser = localStorage.getItem("user") || "usuario1";
+    let savedName = localStorage.getItem("name") || "Sin nombre";
+    let savedPass = localStorage.getItem("pass") || "";
+    let savedImg = localStorage.getItem("profileImage") || "";
+    document.getElementById("userDisplay").innerText = savedUser;
+    document.getElementById("nameDisplay").innerText = savedName;
+    document.getElementById("passDisplay").innerText = savedPass ? "******" : "";
+    if (savedImg) img.src = savedImg;
+};
+
+// Cambiar foto
+changePhotoBtn.onclick = () => fileInput.click();
+fileInput.onchange = e => {
+    let file = e.target.files[0];
+    if (!file) return;
+    let reader = new FileReader();
+    reader.onload = evt => img.src = evt.target.result;
+    reader.readAsDataURL(file);
+};
+
+// Guardar foto
+savePhotoBtn.onclick = () => {
+    localStorage.setItem("profileImage", img.src);
+    alert("Foto guardada");
+};
+
+// Mover imagen
+img.onmousedown = e => {
+    if (e.target.classList.contains("resize-handle")) return;
+    dragging = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    startLeft = img.offsetLeft;
+    startTop = img.offsetTop;
+};
+document.onmouseup = () => { dragging = false; resizing = false; };
+document.onmousemove = e => {
+    if (dragging) {
+        let dx = e.clientX - startX;
+        let dy = e.clientY - startY;
+        img.style.left = startLeft + dx + "px";
+        img.style.top = startTop + dy + "px";
+    }
+    if (resizing) {
+        let dx = e.clientX - startX;
+        let dy = e.clientY - startY;
+        if (resizeDir.includes("e")) img.style.width = startWidth + dx + "px";
+        if (resizeDir.includes("s")) img.style.height = startHeight + dy + "px";
+        if (resizeDir.includes("w")) {
+            img.style.width = startWidth - dx + "px";
+            img.style.left = startLeft + dx + "px";
+        }
+        if (resizeDir.includes("n")) {
+            img.style.height = startHeight - dy + "px";
+            img.style.top = startTop + dy + "px";
+        }
+    }
+};
+
+// Redimensionar
+document.querySelectorAll(".resize-handle").forEach(handle => {
+    handle.onmousedown = e => {
+        resizing = true;
+        resizeDir = handle.className.split(" ")[1].replace("handle-", "");
+        startX = e.clientX;
+        startY = e.clientY;
+        startWidth = img.offsetWidth;
+        startHeight = img.offsetHeight;
+        startLeft = img.offsetLeft;
+        startTop = img.offsetTop;
+        e.preventDefault();
+    };
+});
+
+// Editar campos
+function editField(type) {
+    let display = document.getElementById(type + "Display");
+    let current = display.innerText;
+    let inputType = type === "pass" ? "password" : "text";
+    display.innerHTML = `<input type="${inputType}" id="${type}Input" value="${type==='pass' && current==='******' ? localStorage.getItem('pass') || '' : current}">`;
+    if (type === "pass") {
+        document.getElementById("togglePassBtn").style.display = "inline";
+        document.getElementById("togglePassBtn").onclick = () => {
+            let input = document.getElementById("passInput");
+            input.type = input.type === "password" ? "text" : "password";
+        };
+    }
+    function editField(type) {
+    let display = document.getElementById(type + "Display");
+    let current = display.innerText;
+    let inputType = type === "pass" ? "password" : "text";
+    display.innerHTML = `<input type="${inputType}" id="${type}Input" value="${type==='pass' && current==='******' ? localStorage.getItem('pass') || '' : current}">`;
+
+    if (type === "pass") {
+        let toggleBtn = document.getElementById("togglePassBtn");
+        toggleBtn.style.display = "inline";
+        toggleBtn.textContent = "👁️‍🗨️";
+        toggleBtn.onclick = () => {
+            let input = document.getElementById("passInput");
+            if (input.type === "password") {
+                input.type = "text";
+                toggleBtn.textContent = "🙈";
+            } else {
+                input.type = "password";
+                toggleBtn.textContent = "👁️‍🗨️";
+            }
+        };
+    }
+
+    let input = document.getElementById(type + "Input");
+    input.focus();
+    input.onblur = () => {
+        let value = input.value;
+        localStorage.setItem(type, value);
+        if (type === "pass") {
+            display.innerText = value ? "******" : "";
+            document.getElementById("togglePassBtn").style.display = "none";
+        } else {
+            display.innerText = value || (type === "user" ? "usuario1" : "Sin nombre");
+        }
+    };
+}
+}
+</script>
+</body>
+</html>

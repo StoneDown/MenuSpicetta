@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Menú Lateral Scroll</title>
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: black;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+    }
+
+    /* Contenedor estilo "celular" */
+    .phone-frame {
+        width: 100%;
+        max-width: 430px;
+        height: 100vh;
+        background: black;
+        position: relative;
+        overflow: hidden;
+        border-radius: 25px;
+        box-shadow: 0 0 30px rgba(0,0,0,0.8);
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* Área de scroll */
+    .scroll-content {
+        flex: 1;
+        overflow-y: auto;
+        scroll-behavior: smooth;
+    }
+    .scroll-content::-webkit-scrollbar {
+        display: none;
+    }
+    .scroll-content {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+    .scroll-content img {
+        width: 100%;
+        display: block;
+    }
+
+    /* Botón flecha */
+    .toggle-btn {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        background: rgba(0, 0, 0, 0.7);
+        padding: 10px;
+        border-radius: 0 5px 5px 0;
+        cursor: pointer;
+        z-index: 1001;
+        font-size: 20px;
+        color: white;
+        transition: left 0.3s ease;
+        user-select: none;
+    }
+
+    /* Barra lateral */
+    .sidebar {
+        position: absolute;
+        left: -220px;
+        top: 0;
+        height: 100%;
+        width: 220px;
+        background: black;
+        padding: 20px;
+        box-sizing: border-box;
+        transition: left 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        z-index: 1000;
+        color: white;
+        border-radius: 0 20px 20px 0;
+    }
+    .sidebar.open { left: 0; }
+    .sidebar.open ~ .toggle-btn { left: 220px; }
+    .sidebar h2 { margin: 0 0 10px 0; font-size: 18px; }
+
+    .separator {
+        border-bottom: 1px solid white;
+        margin: 10px 0;
+    }
+    .section { margin: 5px 0; cursor: pointer; }
+
+    /* Imagen de perfil */
+    .profile {
+        text-align: center;
+        margin-top: auto;
+    }
+    .profile img {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        cursor: pointer;
+        border: 2px solid white;
+        object-fit: cover;
+    }
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+    <!-- Barra Lateral -->
+    <div class="sidebar" id="sidebar">
+        <div>
+            <h2>Menú</h2>
+            <div class="separator"></div>
+            <div class="section" onclick="goToSection('sec1')">Pizzas</div>
+            <div class="section" onclick="goToSection('sec2')">Lasagnas</div>
+            <div class="section" onclick="goToSection('sec3')">Bebidas</div>
+            <div class="separator"></div>
+            <h2>Perfil</h2>
+        </div>
+        <div class="profile">
+            <a href="perfil.html"><img id="sidebarProfile" src="perfil.png" alt="Perfil"></a>
+        </div>
+    </div>
+
+    <!-- Botón Flecha -->
+    <div class="toggle-btn" id="toggle-btn" onclick="toggleSidebar()">&#8250;</div>
+
+    <!-- Contenido con scroll -->
+    <div class="scroll-content" id="scroll-area">
+        <img src="image1.png" alt="Imagen 1">
+
+        <div id="sec1" class="anchor"></div>
+        <img src="image2.png" alt="Imagen 2">
+        <img src="image3.png" alt="Imagen 3">
+
+        <div id="sec2" class="anchor"></div>
+        <img src="image4.png" alt="Imagen 4">
+
+        <div id="sec3" class="anchor"></div>
+        <img src="image5.png" alt="Imagen 5">
+    </div>
+</div>
+
+<script>
+function toggleSidebar() {
+    const sidebar = document.getElementById("sidebar");
+    const btn = document.getElementById("toggle-btn");
+    sidebar.classList.toggle("open");
+    btn.innerHTML = sidebar.classList.contains("open") ? "&#8249;" : "&#8250;";
+}
+
+function goToSection(id) {
+    const target = document.getElementById(id);
+    const scrollArea = document.getElementById("scroll-area");
+    scrollArea.scrollTo({ top: target.offsetTop, behavior: "smooth" });
+    toggleSidebar();
+}
+
+// Cargar imagen de perfil guardada
+window.onload = () => {
+    const savedImg = localStorage.getItem("profileImage");
+    if (savedImg) {
+        document.getElementById("sidebarProfile").src = savedImg;
+    }
+};
+</script>
+
+</body>
+</html>
